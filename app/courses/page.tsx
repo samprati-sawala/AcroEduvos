@@ -1,91 +1,21 @@
 import Image from "next/image"
 import Link from "next/link"
 import { Search } from "lucide-react"
+import { courses as allCourses } from "@/lib/data/courses"
 
 export default function CoursesPage() {
-  // Define our programming courses
-  const courses = [
-    {
-      id: 1,
-      title: "C Programming Fundamentals",
-      category: "Programming",
-      level: "Beginner",
-      price: "FREE",
-      rating: 4.8,
-      image: "/placeholder.svg?height=200&width=400&text=C+Programming",
-      description: "Master the fundamentals of C programming language with hands-on projects and exercises.",
-    },
-    {
-      id: 2,
-      title: "C++ Advanced Concepts",
-      category: "Programming",
-      level: "Intermediate",
-      price: "FREE",
-      rating: 4.7,
-      image: "/placeholder.svg?height=200&width=400&text=C%2B%2B+Programming",
-      description: "Take your C++ skills to the next level with object-oriented programming and STL.",
-    },
-    {
-      id: 3,
-      title: "Java Development",
-      category: "Programming",
-      level: "Beginner",
-      price: "FREE",
-      rating: 4.9,
-      image: "/placeholder.svg?height=200&width=400&text=Java+Development",
-      description: "Learn Java programming from scratch and build cross-platform applications.",
-    },
-    {
-      id: 4,
-      title: "Web Development Bootcamp",
-      category: "Web",
-      level: "Beginner",
-      price: "FREE",
-      rating: 4.8,
-      image: "/placeholder.svg?height=200&width=400&text=Web+Development",
-      description: "Comprehensive course covering HTML, CSS, JavaScript, and modern frameworks.",
-    },
-    {
-      id: 5,
-      title: "Cyber Security Essentials",
-      category: "Security",
-      level: "Intermediate",
-      price: "FREE",
-      rating: 4.9,
-      image: "/placeholder.svg?height=200&width=400&text=Cyber+Security",
-      description: "Learn essential cybersecurity concepts, tools, and best practices.",
-    },
-    {
-      id: 6,
-      title: "Mobile App Development",
-      category: "Development",
-      level: "Intermediate",
-      price: "FREE",
-      rating: 4.7,
-      image: "/placeholder.svg?height=200&width=400&text=App+Development",
-      description: "Build native mobile applications for iOS and Android platforms.",
-    },
-    {
-      id: 7,
-      title: "AI & Machine Learning",
-      category: "AI",
-      level: "Advanced",
-      price: "FREE",
-      rating: 4.8,
-      image: "/placeholder.svg?height=200&width=400&text=AI+Development",
-      description: "Dive into artificial intelligence and machine learning algorithms and applications.",
-    },
-    {
-      id: 8,
-      title: "Python for Data Science",
-      category: "Data Science",
-      level: "Intermediate",
-      price: "FREE",
-      rating: 4.9,
-      image: "/placeholder.svg?height=200&width=400&text=Python+Data+Science",
-      description: "Learn Python programming for data analysis, visualization, and machine learning.",
-    },
-  ]
+  // Sourced from the shared course content in lib/data/courses so the
+  // catalog, course detail page, and lesson pages all agree on what's free.
+  const courses = allCourses.map((c) => ({
+    id: c.id,
+    title: c.title,
+    category: c.category,
+    level: c.level,
+    price: "FREE",
+    rating: c.rating,
+    image: c.image,
+    description: c.description,
+  }))
 
   return (
     <div className="flex min-h-screen flex-col">

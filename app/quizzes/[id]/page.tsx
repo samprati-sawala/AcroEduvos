@@ -26,7 +26,7 @@ export default function TakeQuizPage() {
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [score, setScore] = useState<number | null>(null)
 
-  const submit = () => {
+  const submit = async () => {
     if (!quiz) return
     let total = 0
     let obtained = 0

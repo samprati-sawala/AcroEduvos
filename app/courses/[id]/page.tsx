@@ -1,8 +1,9 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
+import { useParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -19,124 +20,44 @@ import {
   Code,
   Award,
 } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { getCourseById, getAllLessons } from "@/lib/data/courses"
 
-// Mock course data
-const coursesData = [
-  {
-    id: "1",
-    title: "C Programming Fundamentals",
-    description: "Master the fundamentals of C programming language with hands-on projects and exercises.",
-    level: "Beginner",
-    duration: "20 hours",
-    students: 3450,
-    rating: 4.8,
-    instructor: "Dr. Robert Chen",
-    progress: 0,
-    completedLessons: 0,
-    totalLessons: 15,
-    lastAccessed: "Not started",
-    overview: `This comprehensive course covers all the fundamental concepts of C programming. You'll learn how to write efficient C code, understand memory management, and implement various algorithms and data structures.
+function loadCompleted(courseId: string): Set<string> {
+  if (typeof window === "undefined") return new Set()
+  try {
+    const raw = window.localStorage.getItem(`acrolms:progress:${courseId}`)
+    return new Set(raw ? (JSON.parse(raw) as string[]) : [])
+  } catch {
+    return new Set()
+  }
+}
 
-The course includes hands-on coding exercises, quizzes, and programming assignments to reinforce your learning. By the end of this course, you'll have a solid understanding of C programming and be able to develop applications using this powerful language.`,
-    prerequisites: [
-      "Basic understanding of computer operations",
-      "No prior programming experience required",
-      "A computer with a C compiler installed",
-    ],
-    whatYouWillLearn: [
-      "Understand C syntax and programming constructs",
-      "Work with variables, data types, and operators",
-      "Implement control structures like loops and conditionals",
-      "Create and use functions effectively",
-      "Work with arrays and pointers",
-      "Understand memory management in C",
-      "Implement file I/O operations",
-    ],
-    modules: [
-      {
-        title: "Introduction to C Programming",
-        lessons: [
-          { title: "Course Overview", duration: "10 min", type: "video", completed: false },
-          { title: "Setting Up Your Development Environment", duration: "15 min", type: "video", completed: false },
-          { title: "Your First C Program", duration: "20 min", type: "video", completed: false },
-          { title: "Module Quiz", duration: "15 min", type: "quiz", completed: false },
-        ],
-      },
-      {
-        title: "Variables and Data Types",
-        lessons: [
-          { title: "Understanding Variables", duration: "25 min", type: "video", completed: false },
-          { title: "Data Types in C", duration: "20 min", type: "video", completed: false },
-          { title: "Operators and Expressions", duration: "30 min", type: "video", completed: false },
-          { title: "Coding Exercise: Working with Variables", duration: "45 min", type: "exercise", completed: false },
-          { title: "Module Quiz", duration: "15 min", type: "quiz", completed: false },
-        ],
-      },
-      {
-        title: "Control Structures",
-        lessons: [
-          { title: "Conditional Statements", duration: "20 min", type: "video", completed: false },
-          { title: "Loops in C", duration: "20 min", type: "video", completed: false },
-          { title: "Switch Statements", duration: "15 min", type: "video", completed: false },
-          { title: "Coding Exercise: Control Structures", duration: "45 min", type: "exercise", completed: false },
-          { title: "Module Quiz", duration: "15 min", type: "quiz", completed: false },
-        ],
-      },
-      {
-        title: "Functions and Arrays",
-        lessons: [
-          { title: "Creating Functions", duration: "25 min", type: "video", completed: false },
-          { title: "Arrays and Strings", duration: "30 min", type: "video", completed: false },
-          { title: "Pointers Introduction", duration: "25 min", type: "video", completed: false },
-          { title: "Coding Exercise: Functions and Arrays", duration: "45 min", type: "exercise", completed: false },
-          { title: "Module Quiz", duration: "15 min", type: "quiz", completed: false },
-        ],
-      },
-      {
-        title: "Certification Project",
-        lessons: [
-          { title: "Final Project Overview", duration: "15 min", type: "video", completed: false },
-          { title: "Project Requirements", duration: "10 min", type: "video", completed: false },
-          { title: "Final Project Submission", duration: "120 min", type: "exercise", completed: false },
-          { title: "Final Certification Exam", duration: "60 min", type: "quiz", completed: false },
-        ],
-      },
-    ],
-    certificationRequirements: [
-      "Complete all course modules",
-      "Score at least 70% on all module quizzes",
-      "Complete and submit the final project",
-      "Pass the final certification exam with a score of at least 75%",
-    ],
-  },
-  // Add more courses as needed
-]
-
-export default function CourseDetailPage({ params }: { params: { id: string } }) {
+export default function CourseDetailPage() {
+  const params = useParams<{ id: string }>()
   const [activeTab, setActiveTab] = useState("overview")
-  const [course, setCourse] = useState<any>(null)
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
-  const router = useRouter()
+  const [completed, setCompleted] = useState<Set<string>>(new Set())
+  const course = getCourseById(params.id)
 
   useEffect(() => {
-    // Find the course by ID
-    const foundCourse = coursesData.find((c) => c.id === params.id) || coursesData[0]
-    setCourse(foundCourse)
-
-    // Check if user is logged in
-    const loggedIn = localStorage.getItem("isLoggedIn") === "true"
-    setIsLoggedIn(loggedIn)
-  }, [params.id])
-
-  const handleEnroll = () => {
-    // All courses are now free - no login required
-    alert("Welcome! All courses are now free to access. You can start learning immediately!")
-  }
+    if (course) setCompleted(loadCompleted(course.id))
+  }, [course?.id])
 
   if (!course) {
-    return <div className="container mx-auto px-4 py-8">Loading course details...</div>
+    return (
+      <div className="container mx-auto px-4 py-16 text-center">
+        <h1 className="text-2xl font-bold">Course not found</h1>
+        <p className="mt-2 text-gray-600">This course doesn't exist or may have moved.</p>
+        <Button asChild className="mt-6 bg-black">
+          <Link href="/courses">Back to Courses</Link>
+        </Button>
+      </div>
+    )
   }
+
+  const allLessons = getAllLessons(course)
+  const completedCount = allLessons.filter((l) => completed.has(l.id)).length
+  const firstLesson = allLessons[0]
+  const progressPct = allLessons.length ? Math.round((completedCount / allLessons.length) * 100) : 0
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -164,7 +85,7 @@ export default function CourseDetailPage({ params }: { params: { id: string } })
               </div>
               <div className="flex items-center text-sm text-gray-500">
                 <Users className="mr-1 h-4 w-4" />
-                {course.students} students
+                {course.students.toLocaleString()} students
               </div>
               <div className="flex items-center text-sm text-gray-500">
                 <Star className="mr-1 h-4 w-4 text-yellow-400" />
@@ -191,7 +112,7 @@ export default function CourseDetailPage({ params }: { params: { id: string } })
                 <div>
                   <h2 className="mb-4 text-xl font-semibold">Prerequisites</h2>
                   <ul className="list-inside list-disc space-y-2 text-gray-700">
-                    {course.prerequisites.map((prerequisite: string, index: number) => (
+                    {course.prerequisites.map((prerequisite, index) => (
                       <li key={index}>{prerequisite}</li>
                     ))}
                   </ul>
@@ -200,7 +121,7 @@ export default function CourseDetailPage({ params }: { params: { id: string } })
                 <div>
                   <h2 className="mb-4 text-xl font-semibold">What You Will Learn</h2>
                   <div className="grid gap-4 md:grid-cols-2">
-                    {course.whatYouWillLearn.map((item: string, index: number) => (
+                    {course.whatYouWillLearn.map((item, index) => (
                       <div key={index} className="flex items-start">
                         <CheckCircle2 className="mr-2 h-5 w-5 text-green-500" />
                         <span className="text-gray-700">{item}</span>
@@ -210,17 +131,15 @@ export default function CourseDetailPage({ params }: { params: { id: string } })
                 </div>
 
                 <div>
-                  <h2 className="mb-4 text-xl font-semibold">Instructor</h2>
-                  <div className="flex items-start">
-                    <div className="mr-4 h-16 w-16 overflow-hidden rounded-full bg-gray-200">
-                      <Image src="/placeholder.svg?height=64&width=64" alt="Instructor" width={64} height={64} />
-                    </div>
+                  <h2 className="mb-4 text-xl font-semibold">Free Video Included</h2>
+                  <div className="flex items-start rounded-lg border border-gray-200 p-4">
+                    <PlayCircle className="mr-4 h-10 w-10 shrink-0 text-purple-600" />
                     <div>
-                      <h3 className="font-semibold">{course.instructor}</h3>
-                      <p className="text-sm text-gray-500">{course.title} Expert</p>
+                      <h3 className="font-semibold">{course.video.title}</h3>
+                      <p className="text-sm text-gray-500">by {course.video.creator} — free on YouTube</p>
                       <p className="mt-2 text-sm text-gray-700">
-                        An experienced instructor with over 10 years of teaching programming languages and software
-                        development.
+                        Every video lesson in this course links to this free course video, paired with written
+                        AcroEduVos notes for that specific topic.
                       </p>
                     </div>
                   </div>
@@ -234,66 +153,61 @@ export default function CourseDetailPage({ params }: { params: { id: string } })
                 <div className="mb-4 flex items-center justify-between">
                   <div>
                     <span className="font-medium">
-                      {course.completedLessons}/{course.totalLessons} lessons completed
+                      {completedCount}/{allLessons.length} lessons completed
                     </span>
-                    <Progress value={(course.completedLessons / course.totalLessons) * 100} className="mt-2 h-2 w-64" />
+                    <Progress value={progressPct} className="mt-2 h-2 w-64" />
                   </div>
                   <div className="text-sm text-gray-500">Total: {course.duration}</div>
                 </div>
 
                 <div className="space-y-4">
-                  {course.modules.map((module: any, moduleIndex: number) => (
+                  {course.modules.map((module, moduleIndex) => (
                     <div key={moduleIndex} className="rounded-lg border border-gray-200">
                       <div className="flex items-center justify-between bg-[#f5f2ee] px-6 py-4">
                         <h3 className="font-semibold">
                           Module {moduleIndex + 1}: {module.title}
                         </h3>
                         <span className="text-sm text-gray-500">
-                          {module.lessons.filter((lesson: any) => lesson.completed).length}/{module.lessons.length}{" "}
+                          {module.lessons.filter((lesson) => completed.has(lesson.id)).length}/{module.lessons.length}{" "}
                           completed
                         </span>
                       </div>
                       <div className="divide-y divide-gray-200">
-                        {module.lessons.map((lesson: any, lessonIndex: number) => (
-                          <div
-                            key={lessonIndex}
-                            className={`flex items-center justify-between px-6 py-4 ${
-                              lesson.completed ? "bg-green-50" : ""
-                            }`}
-                          >
-                            <div className="flex items-center">
-                              {lesson.completed ? (
-                                <CheckCircle2 className="mr-3 h-5 w-5 text-green-500" />
-                              ) : (
-                                <div className="mr-3 h-5 w-5 rounded-full border border-gray-300"></div>
-                              )}
-                              <div>
-                                <div className="flex items-center">
-                                  {lesson.type === "video" ? (
-                                    <PlayCircle className="mr-2 h-4 w-4 text-gray-500" />
-                                  ) : lesson.type === "quiz" ? (
-                                    <FileText className="mr-2 h-4 w-4 text-gray-500" />
-                                  ) : (
-                                    <Code className="mr-2 h-4 w-4 text-gray-500" />
-                                  )}
-                                  <span>{lesson.title}</span>
+                        {module.lessons.map((lesson) => {
+                          const isDone = completed.has(lesson.id)
+                          return (
+                            <div
+                              key={lesson.id}
+                              className={`flex items-center justify-between px-6 py-4 ${isDone ? "bg-green-50" : ""}`}
+                            >
+                              <div className="flex items-center">
+                                {isDone ? (
+                                  <CheckCircle2 className="mr-3 h-5 w-5 text-green-500" />
+                                ) : (
+                                  <div className="mr-3 h-5 w-5 rounded-full border border-gray-300"></div>
+                                )}
+                                <div>
+                                  <div className="flex items-center">
+                                    {lesson.type === "video" ? (
+                                      <PlayCircle className="mr-2 h-4 w-4 text-gray-500" />
+                                    ) : lesson.type === "quiz" ? (
+                                      <FileText className="mr-2 h-4 w-4 text-gray-500" />
+                                    ) : (
+                                      <Code className="mr-2 h-4 w-4 text-gray-500" />
+                                    )}
+                                    <span>{lesson.title}</span>
+                                  </div>
+                                  <span className="text-sm text-gray-500">{lesson.duration}</span>
                                 </div>
-                                <span className="text-sm text-gray-500">{lesson.duration}</span>
+                              </div>
+                              <div>
+                                <Button variant="link" className="h-auto p-0 text-black" asChild>
+                                  <Link href={`/learn/${course.id}/${lesson.id}`}>{isDone ? "Review" : "Start Free"}</Link>
+                                </Button>
                               </div>
                             </div>
-                            <div>
-                              {lesson.completed ? (
-                                <Button variant="link" className="h-auto p-0 text-black">
-                                  Review
-                                </Button>
-                              ) : (
-                                <Button variant="link" className="h-auto p-0 text-black">
-                                  Start Free
-                                </Button>
-                              )}
-                            </div>
-                          </div>
-                        ))}
+                          )
+                        })}
                       </div>
                     </div>
                   ))}
@@ -310,14 +224,14 @@ export default function CourseDetailPage({ params }: { params: { id: string } })
                       <Award className="mr-4 h-12 w-12 text-purple-600" />
                       <div>
                         <h3 className="text-lg font-medium">{course.title} Certification</h3>
-                        <p className="text-sm text-gray-500">Earn an industry-recognized certificate upon completion</p>
+                        <p className="text-sm text-gray-500">Earn a free certificate upon completion</p>
                       </div>
                     </div>
 
                     <div className="mb-6">
                       <h4 className="mb-2 font-medium">Requirements to Earn Your Certificate:</h4>
                       <ul className="space-y-2">
-                        {course.certificationRequirements.map((req: string, index: number) => (
+                        {course.certificationRequirements.map((req, index) => (
                           <li key={index} className="flex items-start">
                             <CheckCircle2 className="mr-2 mt-0.5 h-5 w-5 text-green-500" />
                             <span>{req}</span>
@@ -356,47 +270,8 @@ export default function CourseDetailPage({ params }: { params: { id: string } })
                         <Star key={i} className="h-5 w-5 fill-current" />
                       ))}
                     </div>
-                    <p className="text-sm text-gray-500">Based on 245 reviews</p>
+                    <p className="text-sm text-gray-500">Be the first to leave a review after completing this course</p>
                   </div>
-                </div>
-
-                <div className="space-y-6">
-                  {[
-                    {
-                      name: "Alex Johnson",
-                      rating: 5,
-                      date: "March 15, 2025",
-                      comment:
-                        "This course is excellent! The explanations are clear and the exercises really help reinforce the concepts. I feel much more confident about C programming now.",
-                    },
-                    {
-                      name: "Sarah Williams",
-                      rating: 4,
-                      date: "March 10, 2025",
-                      comment:
-                        "Very good course with detailed explanations. The only reason I'm giving 4 stars instead of 5 is that I wish there were more coding exercises.",
-                    },
-                    {
-                      name: "Michael Brown",
-                      rating: 5,
-                      date: "March 5, 2025",
-                      comment:
-                        "The instructor is an amazing teacher! The way they explain complex concepts makes them easy to understand. Highly recommended for anyone wanting to learn C programming.",
-                    },
-                  ].map((review, index) => (
-                    <div key={index} className="rounded-lg border border-gray-200 p-6">
-                      <div className="mb-2 flex items-center justify-between">
-                        <div className="font-medium">{review.name}</div>
-                        <div className="text-sm text-gray-500">{review.date}</div>
-                      </div>
-                      <div className="mb-4 flex text-yellow-400">
-                        {[...Array(5)].map((_, i) => (
-                          <Star key={i} className={`h-4 w-4 ${i < review.rating ? "fill-current" : "text-gray-300"}`} />
-                        ))}
-                      </div>
-                      <p className="text-gray-700">{review.comment}</p>
-                    </div>
-                  ))}
                 </div>
               </div>
             </TabsContent>
@@ -412,23 +287,21 @@ export default function CourseDetailPage({ params }: { params: { id: string } })
                 </div>
               </div>
               <div className="p-6">
-                {isLoggedIn && course.progress > 0 ? (
+                {progressPct > 0 ? (
                   <div className="mb-6">
                     <div className="mb-2 flex items-center justify-between">
                       <span className="font-medium">Your Progress</span>
-                      <span className="text-sm font-medium">{course.progress}%</span>
+                      <span className="text-sm font-medium">{progressPct}%</span>
                     </div>
-                    <Progress value={course.progress} className="h-2" />
-                    <p className="mt-2 text-sm text-gray-500">Last accessed {course.lastAccessed}</p>
+                    <Progress value={progressPct} className="h-2" />
                   </div>
                 ) : null}
 
                 <div className="space-y-4">
-                  <Button className="w-full bg-black" onClick={handleEnroll}>
-                    Start Learning Free
-                  </Button>
-                  <Button variant="outline" className="w-full">
-                    Preview Course
+                  <Button className="w-full bg-black" asChild>
+                    <Link href={firstLesson ? `/learn/${course.id}/${firstLesson.id}` : "#"}>
+                      {progressPct > 0 ? "Continue Learning" : "Start Learning Free"}
+                    </Link>
                   </Button>
                 </div>
 
@@ -438,11 +311,11 @@ export default function CourseDetailPage({ params }: { params: { id: string } })
                     <ul className="space-y-2 text-sm">
                       <li className="flex items-center">
                         <PlayCircle className="mr-2 h-4 w-4" />
-                        {course.duration} of video content
+                        {course.duration} of free video content
                       </li>
                       <li className="flex items-center">
                         <FileText className="mr-2 h-4 w-4" />
-                        Multiple quizzes and assessments
+                        Written notes for every video lesson
                       </li>
                       <li className="flex items-center">
                         <Code className="mr-2 h-4 w-4" />
@@ -453,13 +326,6 @@ export default function CourseDetailPage({ params }: { params: { id: string } })
                         Certificate of completion
                       </li>
                     </ul>
-                  </div>
-
-                  <div className="text-center">
-                    <p className="text-sm text-gray-500">Not sure if this course is right for you?</p>
-                    <Button variant="link" className="h-auto p-0 text-black">
-                      Try a free preview
-                    </Button>
                   </div>
                 </div>
               </div>
